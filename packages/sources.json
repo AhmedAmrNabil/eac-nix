@@ -2,6 +2,7 @@
   "release": "7.3.7-3-cachyos-eac",
   "driverVersion": "620.85.02",
   "driverHash": "7e4d8a1e690ca3d4b9bd5650d19450b864ef970eb4d0a8b3a74dfcb84395e534",
+  "driverOpenHash": "sha256-pMAfJikevW482raBJdRBfqMwP9tJemA2znTVJRumPCo=",
   "caFingerprint": "2D:EC:B6:43:0E:3A:D1:22:1A:4E:6F:D3:20:00:29:7F:13:BE:51:DC:76:AB:76:F4:1F:26:FE:44:C5:E8:36:AD",
   "archives": {
     "kernel": {

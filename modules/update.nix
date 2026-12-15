@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.programs.eac-nix.update;
+  sources = builtins.fromJSON (builtins.readFile ../packages/sources.json);
   esp = config.boot.loader.efi.efiSysMountPoint;
   target = "path:${toString cfg.flake}#nixosConfigurations.${cfg.configuration}.config.system.build.toplevel";
   runtimeDir = "eac-nix-update";
@@ -67,44 +68,61 @@ in {
       default = true;
       description = "Register the signed EAC loader in the UEFI boot menu after publication, preserving the firmware boot order.";
     };
+    useCachyosDrivers = lib.mkEnableOption "pinning the ordinary host's NVIDIA open driver to the same version as eac-nix so userspace binaries are shared";
   };
 
-  config = lib.mkIf cfg.enable {
-    assertions = [{
-      assertion = cfg.flake != null && lib.hasPrefix "${builtins.storeDir}/" (toString cfg.flake);
-      message = "Set programs.eac-nix.update.flake to the host flake's self.outPath.";
-    }];
+  config = lib.mkIf cfg.enable (lib.mkMerge [
+    {
+      assertions = [{
+        assertion = cfg.flake != null && lib.hasPrefix "${builtins.storeDir}/" (toString cfg.flake);
+        message = "Set programs.eac-nix.update.flake to the host flake's self.outPath.";
+      }];
 
-    environment.systemPackages = [ bootNext ];
+      environment.systemPackages = [ bootNext ];
 
-    systemd.user.paths.eac-nix-notify = {
-      description = "Watch for EAC Gaming update notifications";
-      wantedBy = [ "default.target" ];
-      pathConfig.PathChanged = statusFile;
-    };
-
-    systemd.user.services.eac-nix-notify = {
-      description = "Show the EAC Gaming update status";
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = lib.getExe notify;
+      systemd.user.paths.eac-nix-notify = {
+        description = "Watch for EAC Gaming update notifications";
+        wantedBy = [ "default.target" ];
+        pathConfig.PathChanged = statusFile;
       };
-    };
 
-    systemd.services.eac-nix-update = {
-      description = "Build and publish the separate EAC boot configuration";
-      wantedBy = [ "multi-user.target" ];
-      wants = [ "network-online.target" ];
-      after = [ "network-online.target" "nix-daemon.socket" ];
-      requires = [ "nix-daemon.socket" ];
-      unitConfig.RequiresMountsFor = esp;
-      serviceConfig = {
-        Type = "exec";
-        RemainAfterExit = true;
-        RuntimeDirectory = runtimeDir;
-        RuntimeDirectoryPreserve = "yes";
-        ExecStart = lib.getExe update;
+      systemd.user.services.eac-nix-notify = {
+        description = "Show the EAC Gaming update status";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe notify;
+        };
       };
-    };
-  };
+
+      systemd.services.eac-nix-update = {
+        description = "Build and publish the separate EAC boot configuration";
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" "nix-daemon.socket" ];
+        requires = [ "nix-daemon.socket" ];
+        unitConfig.RequiresMountsFor = esp;
+        serviceConfig = {
+          Type = "exec";
+          RemainAfterExit = true;
+          RuntimeDirectory = runtimeDir;
+          RuntimeDirectoryPreserve = "yes";
+          ExecStart = lib.getExe update;
+        };
+      };
+    }
+    (lib.mkIf cfg.useCachyosDrivers {
+      hardware.nvidia = {
+        open = lib.mkForce true;
+        nvidiaSettings = lib.mkForce false;
+        nvidiaPersistenced = lib.mkForce false;
+        package = lib.mkForce (config.boot.kernelPackages.nvidiaPackages.mkDriver {
+          version = sources.driverVersion;
+          sha256_64bit = sources.driverHash;
+          openSha256 = sources.driverOpenHash;
+          useSettings = false;
+          usePersistenced = false;
+        });
+      };
+    })
+  ]);
 }

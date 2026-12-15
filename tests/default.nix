@@ -28,6 +28,14 @@ let
       flake = builtins.path { path = ../.; name = "eac-nix-test-flake"; };
     };
   };
+  updaterWithDrivers = evaluate true {
+    programs.eac-nix.update = {
+      enable = true;
+      useCachyosDrivers = true;
+      flake = builtins.path { path = ../.; name = "eac-nix-test-flake"; };
+    };
+    nixpkgs.config.nvidia.acceptLicense = true;
+  };
   fixture = name: kernel: pkgs.runCommand name { } ''
     mkdir -p "$out"
     touch "$out/init" "$out/initrd"
@@ -54,6 +62,9 @@ in
     assert amd.systemd.sockets ? easyanticheat_eos;
     assert nvidia.hardware.nvidia.package.version == sources.driverVersion;
     assert nvidia.hardware.nvidia.package.open == vendor.nvidiaModules;
+    assert updaterWithDrivers.hardware.nvidia.open == true;
+    assert updaterWithDrivers.hardware.nvidia.package.version == sources.driverVersion;
+    assert updaterWithDrivers.hardware.nvidia.package.outPath == nvidia.hardware.nvidia.package.outPath;
     assert builtins.deepSeq [
       disabled.system.build.toplevel.drvPath
       amd.system.build.toplevel.drvPath

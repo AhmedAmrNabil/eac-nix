@@ -137,6 +137,18 @@ def nvidia_source_hash(version, fields, work):
     return checksum, revision
 
 
+def nvidia_open_modules_hash(version, work):
+    url = f"https://codeload.github.com/NVIDIA/open-gpu-kernel-modules/tar.gz/refs/tags/{version}"
+    tarball = download(url, work / f"open-gpu-kernel-modules-{version}.tar.gz")
+    unpacked = work / f"open-gpu-kernel-modules-{version}"
+    unpacked.mkdir()
+    run("bsdtar", "-xf", tarball, "-C", unpacked, "--strip-components=1")
+    sri = run("nix-hash", "--type", "sha256", "--sri", unpacked, capture=True).decode().strip()
+    if not re.fullmatch(r"sha256-[A-Za-z0-9+/]{43}=", sri):
+        raise ValueError(f"Unexpected SRI hash for NVIDIA open kernel modules {version}: {sri}")
+    return sri
+
+
 def update(work):
     current = json.loads(SOURCES.read_bytes())
     db = download(CDN + "cachyos.db", work / "cachyos.db")
@@ -177,9 +189,13 @@ def update(work):
             if driver != current["driverVersion"]:
                 result["driverVersion"] = driver
                 result["driverHash"], result["driverRecipe"] = nvidia_source_hash(driver, index["nvidia-utils"], work)
+                result["driverOpenHash"] = nvidia_open_modules_hash(driver, work)
 
     if value(index[PACKAGES["nvidia"][0]], "%VERSION%") != kernel_version:
         raise ValueError("CachyOS kernel and NVIDIA packages are out of sync")
+    if not result.get("driverOpenHash"):
+        result["driverOpenHash"] = nvidia_open_modules_hash(result["driverVersion"], work)
+        changed = True
     if not changed:
         print("CachyOS EAC pins are current.")
         return
