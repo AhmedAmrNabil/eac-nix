@@ -67,7 +67,7 @@ After this one-time setup, run `sudo nixos-rebuild switch` as usual. The updater
 
 If the firmware menu hides entries outside BootOrder, run `sudo eac-nix-boot-next` for one EAC boot. It preserves any existing BootNext selection. Set `programs.eac-nix.update.registerBootEntry = false` to manage the firmware entry manually.
 
-Publication checks the signed kernel and boot manager, stages generation files, then atomically replaces the active loader entry. An identical deployment leaves ESP files alone. A build or validation failure preserves the active entry. After successful publication, the previous generation remains in the CachyOS menu if its files and kernel signature are valid. Use a retained signed closure to reinstall an older generation. The tool retains deployed closures with GC roots until removal.
+Publication checks the signed kernel and boot manager, stages generation files, then atomically replaces the active loader entry. An identical deployment leaves ESP files alone. A build or validation failure preserves the active entry. After successful publication, the previous generation remains in the CachyOS menu if its files and kernel signature are valid. Use a retained signed closure to reinstall an older generation. By default (`programs.eac-nix.update.autoClean = true`), the updater removes stale ESP generation directories and GC roots not referenced by `eac-nix-gaming.conf` or `eac-nix-previous.conf` without triggering Nix garbage collection. Run `sudo eac-clean` manually to prune stale generations and run `nix-collect-garbage` (or pass `--no-gc` / `--dry-run`).
 
 ## Runtime verification
 

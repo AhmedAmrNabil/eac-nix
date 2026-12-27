@@ -28,6 +28,13 @@ let
       flake = builtins.path { path = ../.; name = "eac-nix-test-flake"; };
     };
   };
+  updaterNoAutoClean = evaluate true {
+    programs.eac-nix.update = {
+      enable = true;
+      autoClean = false;
+      flake = builtins.path { path = ../.; name = "eac-nix-test-flake"; };
+    };
+  };
   updaterWithDrivers = evaluate true {
     programs.eac-nix.update = {
       enable = true;
@@ -58,6 +65,10 @@ in
     assert updater.systemd.user.paths.eac-nix-notify.pathConfig.PathChanged == "/run/eac-nix-update/status";
     assert !(updater.systemd.sockets ? easyanticheat_eos);
     assert !(updater.system.build ? eacEspTool);
+    assert builtins.any (pkg: (pkg.name or "") == "eac-clean") updater.environment.systemPackages;
+    assert !(builtins.any (pkg: (pkg.name or "") == "eac-clean") disabled.environment.systemPackages);
+    assert updater.programs.eac-nix.update.autoClean == true;
+    assert updaterNoAutoClean.programs.eac-nix.update.autoClean == false;
     assert amd.boot.kernelPackages.kernel.modDirVersion == sources.release;
     assert amd.systemd.sockets ? easyanticheat_eos;
     assert nvidia.hardware.nvidia.package.version == sources.driverVersion;
@@ -73,6 +84,8 @@ in
     pkgs.runCommand "eac-nix-module-check" { } ''
       test -x ${updater.systemd.services.eac-nix-update.serviceConfig.ExecStart}
       test -x ${updater.systemd.user.services.eac-nix-notify.serviceConfig.ExecStart}
+      grep -Fq -- 'eac-clean --no-gc' ${updater.systemd.services.eac-nix-update.serviceConfig.ExecStart}
+      ! grep -Fq -- 'eac-clean' ${updaterNoAutoClean.systemd.services.eac-nix-update.serviceConfig.ExecStart}
       touch "$out"
     '';
   esp-tool = amd.system.build.eacEspTool;
@@ -189,4 +202,70 @@ in
   signed-boot = vendor.boot;
   signed-nvidia = vendor.nvidiaModules;
   nvidia-module-tree = nvidia.system.modulesTree;
+  clean-tool = vendor.eacClean;
+  clean = pkgs.runCommand "eac-nix-clean-check" {
+    nativeBuildInputs = with pkgs; [ bash coreutils gnused util-linux ];
+  } ''
+    gen_a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nixos-system-a
+    gen_b=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-nixos-system-b
+    gen_c=cccccccccccccccccccccccccccccccc-nixos-system-c
+    gen_d=dddddddddddddddddddddddddddddddd-nixos-system-d
+
+    mkdir -p esp/loader/entries "esp/EFI/eac-nix/$gen_a" "esp/EFI/eac-nix/$gen_b" \
+      "esp/EFI/eac-nix/$gen_c" "esp/EFI/eac-nix/$gen_d" roots
+    printf 'EFI\n' > esp/EFI/eac-nix/systemd-bootx64.efi
+    printf 'title EAC Gaming\nlinux /EFI/eac-nix/%s/linux.efi\n' "$gen_a" > esp/loader/entries/eac-nix-gaming.conf
+    printf 'title EAC Gaming (previous)\nlinux /EFI/eac-nix/%s/linux.efi\n' "$gen_b" > esp/loader/entries/eac-nix-previous.conf
+    ln -s /nix/store/"$gen_a" "roots/$gen_a"
+    ln -s /nix/store/"$gen_b" "roots/$gen_b"
+    ln -s /nix/store/"$gen_c" "roots/$gen_c"
+    ln -s /nonexistent/broken-target "roots/$gen_d"
+
+    cat > clean-tool <<'SCRIPT'
+    esp=esp
+    findmnt() { echo vfat; }
+    nix-collect-garbage() { echo gc >> gc-calls; }
+    SCRIPT
+    sed -e '/EUID == 0/d' \
+      -e 's|/run/eac-nix-esp.lock|./esp.lock|' \
+      -e 's|/nix/var/nix/gcroots/eac-nix|./roots|' \
+      ${../scripts/clean.sh} >> clean-tool
+
+    # Dry run leaves everything untouched and skips GC.
+    bash -euo pipefail clean-tool --dry-run
+    test -d "esp/EFI/eac-nix/$gen_c"
+    test -L "roots/$gen_c"
+    test -L "roots/$gen_d"
+    test ! -e gc-calls
+
+    # --no-gc removes stale ESP dirs and GC roots (including broken symlinks) without running GC.
+    bash -euo pipefail clean-tool --no-gc
+    test -d "esp/EFI/eac-nix/$gen_a"
+    test -d "esp/EFI/eac-nix/$gen_b"
+    test -f esp/EFI/eac-nix/systemd-bootx64.efi
+    test -L "roots/$gen_a"
+    test -L "roots/$gen_b"
+    test ! -e "esp/EFI/eac-nix/$gen_c"
+    test ! -e "esp/EFI/eac-nix/$gen_d"
+    test ! -L "roots/$gen_c"
+    test ! -L "roots/$gen_d"
+    test ! -e gc-calls
+
+    # Default run triggers GC while preserving active and previous generations.
+    bash -euo pipefail clean-tool
+    test "$(wc -l < gc-calls)" = 1
+    test -d "esp/EFI/eac-nix/$gen_a"
+    test -d "esp/EFI/eac-nix/$gen_b"
+    test -f esp/EFI/eac-nix/systemd-bootx64.efi
+
+    # Missing entries abort safely without deleting anything or running GC.
+    rm -f esp/loader/entries/eac-nix-gaming.conf esp/loader/entries/eac-nix-previous.conf
+    if bash -euo pipefail clean-tool; then
+      exit 1
+    fi
+    test "$(wc -l < gc-calls)" = 1
+    test -d "esp/EFI/eac-nix/$gen_a"
+    test -L "roots/$gen_a"
+    touch "$out"
+  '';
 }

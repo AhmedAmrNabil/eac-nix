@@ -132,6 +132,11 @@ in
       ${builtins.readFile ../scripts/esp.sh}
     '';
   };
+  eacClean = pkgs.writeShellApplication {
+    name = "eac-clean";
+    runtimeInputs = with pkgs; [ coreutils gnused util-linux nix ];
+    text = builtins.readFile ../scripts/clean.sh;
+  };
   nvidiaDriver =
     ((pkgs.linuxPackages.nvidiaPackages.mkDriver {
       version = driverVersion;

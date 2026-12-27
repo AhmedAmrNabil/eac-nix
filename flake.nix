@@ -12,6 +12,7 @@
       nixosModules.update = import ./modules/update.nix;
       packages.${system} = {
         inherit (vendor) ca kernel boot nvidiaModules espTool;
+        eac-clean = vendor.eacClean;
         default = vendor.kernel;
       };
       checks.${system} = import ./tests { inherit pkgs nixpkgs vendor; };

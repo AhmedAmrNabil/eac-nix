@@ -14,6 +14,14 @@ let
       ${builtins.readFile ../scripts/boot-next.sh}
     '';
   };
+  eacClean = pkgs.writeShellApplication {
+    name = "eac-clean";
+    runtimeInputs = [ pkgs.coreutils pkgs.gnused pkgs.util-linux config.nix.package ];
+    text = ''
+      esp=${lib.escapeShellArg esp}
+      ${builtins.readFile ../scripts/clean.sh}
+    '';
+  };
   update = pkgs.writeShellApplication {
     name = "eac-nix-update";
     runtimeInputs = [ pkgs.coreutils config.nix.package ];
@@ -35,6 +43,9 @@ let
       nix build --no-update-lock-file --max-jobs 1 --cores 2 \
         --out-link "$work/system" ${lib.escapeShellArg target}
       "$work/system/eac-nix-esp" install ${lib.escapeShellArg esp} "$work/system"
+      ${lib.optionalString cfg.autoClean ''
+        ${lib.getExe eacClean} --no-gc
+      ''}
       ${lib.optionalString cfg.registerBootEntry ''
         result=firmware-failed
         ${lib.getExe bootNext} --register
@@ -68,6 +79,11 @@ in {
       default = true;
       description = "Register the signed EAC loader in the UEFI boot menu after publication, preserving the firmware boot order.";
     };
+    autoClean = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Remove stale EAC ESP generations and GC roots not referenced by the active or previous boot entries after publication, without triggering Nix garbage collection.";
+    };
     useCachyosDrivers = lib.mkEnableOption "pinning the ordinary host's NVIDIA open driver to the same version as eac-nix so userspace binaries are shared";
   };
 
@@ -78,7 +94,7 @@ in {
         message = "Set programs.eac-nix.update.flake to the host flake's self.outPath.";
       }];
 
-      environment.systemPackages = [ bootNext ];
+      environment.systemPackages = [ bootNext eacClean ];
 
       systemd.user.paths.eac-nix-notify = {
         description = "Watch for EAC Gaming update notifications";
