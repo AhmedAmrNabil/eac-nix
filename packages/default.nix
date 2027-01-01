@@ -3,14 +3,33 @@ let
   sources = builtins.fromJSON (builtins.readFile ./sources.json);
   inherit (sources) release driverVersion;
   version = lib.head (lib.splitString "-" release);
-  fetch = name: suffix: hash: pkgs.fetchurl {
-    name = name + suffix;
+  fetch = name: suffix: hash: pkgs.runCommand (name + suffix) {
+    nativeBuildInputs = [ pkgs.curl pkgs.coreutils ];
+    SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+    outputHashMode = "flat";
+    outputHashAlgo = "sha256";
+    outputHash = hash;
     urls = [
       "https://cdn.cachyos.org/repo/x86_64/cachyos/${name}${suffix}"
       "https://archive.cachyos.org/archive/cachyos/${name}${suffix}"
     ];
-    sha256 = hash;
-  };
+  } ''
+    for url in $urls; do
+      tmp=$(mktemp)
+      if curl --fail --location --silent --show-error --retry 3 --proto =https \
+        --output "$tmp" "$url"; then
+        actual=$(sha256sum "$tmp" | cut -d ' ' -f 1)
+        if [ "$actual" = "${hash}" ]; then
+          mv "$tmp" "$out"
+          exit 0
+        fi
+        echo "Hash mismatch from $url (got $actual, expected ${hash}); trying next mirror..." >&2
+      fi
+      rm -f "$tmp"
+    done
+    echo "Failed to fetch ${name}${suffix} with expected sha256 ${hash} from all mirrors." >&2
+    exit 1
+  '';
   unpack = { name, hash, signatureHash }:
     pkgs.runCommand "${name}-verified" {
       nativeBuildInputs = with pkgs; [ gnupg libarchive ];
