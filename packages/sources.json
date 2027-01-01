@@ -16,9 +16,9 @@
       "signatureHash": "f8b23ad843acda22f2d510f5b0d5583ad97ca66d59f4f149c5fdd1381a78be7c"
     },
     "boot": {
-      "name": "systemd-boot-cachyos-signed-263_1-1-x86_64",
-      "hash": "28187ddefc9741d390fc72e471e2d70f3d26bfa97da6fe644fa2b3af588d64b1",
-      "signatureHash": "6547f8e16e4430bfe12e17881b9cfda36a50ecf0033d2239ae6a9235d4b30004"
+      "name": "systemd-boot-cachyos-signed-263_2-1-x86_64",
+      "hash": "c1278bd6b205e8b827b5db6f2b15a683c4efc4e1219461e5c7e9644f7d89fe2d",
+      "signatureHash": "446040c0d912832090be87b34bb5ea23029535f7cb52facf125047227f857f33"
     },
     "ca": {
       "name": "cachyos-eac-signing-key-1-2-any",
