@@ -6,8 +6,8 @@ let
   fetch = name: suffix: hash: pkgs.fetchurl {
     name = name + suffix;
     urls = [
-      "https://archive.cachyos.org/archive/cachyos/${name}${suffix}"
       "https://cdn.cachyos.org/repo/x86_64/cachyos/${name}${suffix}"
+      "https://archive.cachyos.org/archive/cachyos/${name}${suffix}"
     ];
     sha256 = hash;
   };
