@@ -54,7 +54,11 @@ roots=/nix/var/nix/gcroots/eac-nix
 
 declare -A keep=()
 keep_list=()
-for entry in "$esp/loader/entries/eac-nix-gaming.conf" "$esp/loader/entries/eac-nix-previous.conf"; do
+for entry in \
+  "$esp/loader/entries/eac-nix-gaming.conf" \
+  "$esp/loader/entries/eac-nix-previous.conf" \
+  "$assets/entries/eac-nix-gaming.conf" \
+  "$assets/entries/eac-nix-previous.conf"; do
   [[ -f $entry ]] || continue
   gen=$(sed -n 's|^linux /EFI/eac-nix/\([a-zA-Z0-9._+-]*\)/linux\.efi$|\1|p' "$entry")
   if [[ $gen =~ ^[0-9a-z]{32}-[a-zA-Z0-9._+-]+$ && -z ${keep[$gen]+x} ]]; then
@@ -78,6 +82,7 @@ if [[ -d $assets ]]; then
   for dir in "$assets"/*/; do
     dir=${dir%/}
     gen=${dir##*/}
+    [[ $gen == entries ]] && continue
     if ! is_kept "$gen"; then
       if (( dry_run )); then
         printf 'Would remove: %s\n' "$dir"

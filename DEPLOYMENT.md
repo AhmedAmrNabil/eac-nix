@@ -17,6 +17,8 @@ On NVIDIA hosts, add this to the EAC output after accepting the NVIDIA license.
 
 ## Trust and initial boot entry
 
+### CachyOS (default, `useOGC = false`)
+
 Check `sudo sbctl status`, `sudo sbctl list-enrolled-keys` and `sudo efibootmgr -v`. If CachyOS EAC CA is already enrolled, compare it with the certificate from the locked input.
 
 ```sh
@@ -25,6 +27,17 @@ openssl x509 -in result-eac-ca/cachyos-eac-ca.crt -noout -fingerprint -sha256
 ```
 
 If it is absent, use the [CachyOS enrollment procedure](https://wiki.cachyos.org/configuration/easy_anti_cheat/#if-you-already-use-secure-boot). Review the certificates and signing authority before changing firmware trust.
+
+### OGC / Universal Blue (`useOGC = true`)
+
+Set `programs.eac-nix.useOGC = true` in `nixos-eac` (and `programs.eac-nix.update.useOGC = true` in the ordinary host configuration so `useCachyosDrivers` tracks the OGC NVIDIA version and `eac-nix-enroll-mok` is installed). Ensure Microsoft UEFI CA is enrolled in `db` (for Fedora's Microsoft-signed `shim`), then enroll Universal Blue's MOK once—no BIOS Setup Mode required:
+
+```sh
+sudo eac-nix-enroll-mok
+sudo eac-nix-boot-next && sudo reboot
+```
+
+Choose **Enroll MOK** in MokManager and enter the one-time password you chose. OGC bundles Universal Blue's signed `xone` (with Xbox Wireless Adapter firmware), `xpadneo`, `v4l2loopback`, and (when `nvidia.enable = true`) `nvidia-open` kernel modules.
 
 For automatic deployment and UEFI registration, configure the updater below and run `sudo nixos-rebuild switch` once the CA is enrolled.
 
@@ -100,10 +113,11 @@ The NVIDIA command applies to NVIDIA systems. Confirm the validating authority i
 
 **Update CachyOS EAC** checks the official repository daily at 03:27 UTC or on manual dispatch from the default branch. Enable **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings for PR creation. The workflow token writes only in the publishing job and the workflow pushes only to a candidate branch. The separate PR checks may require approval in GitHub.
 
-Reproduce the update locally with the locked tools.
+Reproduce the updates locally with the locked tools.
 
 ```sh
 nix develop .#update --no-update-lock-file --command python3 -B scripts/update-cachyos.py
+nix develop .#update --no-update-lock-file --command python3 -B scripts/update-ogc.py
 nix flake check path:. --no-update-lock-file --max-jobs 1 --cores 2
 ```
 

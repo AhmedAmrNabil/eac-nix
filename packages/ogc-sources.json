@@ -1,0 +1,36 @@
+{
+  "fedoraRelease": "45",
+  "bazziteVersion": "45.20261228",
+  "release": "7.3.9-ogc1.1.fc45.x86_64",
+  "driverVersion": "620.85.02",
+  "driverHash": "7e4d8a1e690ca3d4b9bd5650d19450b864ef970eb4d0a8b3a74dfcb84395e534",
+  "driverOpenHash": "sha256-pMAfJikevW482raBJdRBfqMwP9tJemA2znTVJRumPCo=",
+  "ublueCaFingerprint": "4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1",
+  "akmods": {
+    "digest": "03b4d01fe00b3eb19c1a04b4c76a6f955129cc1acb22c70aa3bb6590d42b34b4",
+    "xoneKmod": "kmod-xone-7.3.9-ogc1.1.fc45.x86_64-1000.0.0.git.1442.85e53359-2.fc45.x86_64.rpm",
+    "xoneCommon": "xone-kmod-common-1000.0.0.git.1442.85e53359-2.fc45.noarch.rpm",
+    "xpadneoKmod": "kmod-xpadneo-7.3.9-ogc1.1.fc45.x86_64-0.10.5-1.fc45.x86_64.rpm",
+    "xpadneoCommon": "xpadneo-kmod-common-0.10.5-1.fc45.noarch.rpm",
+    "v4l2loopbackKmod": "kmod-v4l2loopback-7.3.9-ogc1.1.fc45.x86_64-0.15.4-2.fc45.x86_64.rpm",
+    "addons": "ublue-os-akmods-addons-0.8-1.fc45.noarch.rpm"
+  },
+  "nvidiaAkmods": {
+    "digest": "3ede47a2ecafe8091feed8235285d3b8ac3664ae6d38e583fdc7f50b50c7f065",
+    "kmod": "kmod-nvidia-7.3.9-ogc1.1.fc45.x86_64-620.85.02-2.fc45.x86_64.rpm"
+  },
+  "fedora": {
+    "shim": {
+      "version": "16.1",
+      "release": "7",
+      "url": "https://kojipkgs.fedoraproject.org/packages/shim/16.1/7/x86_64/shim-x64-16.1-7.x86_64.rpm",
+      "hash": "sha256-ChGfNIjl2ifKVcGGTujhMa+l7PJ2iThboJuAXrAN1gg="
+    },
+    "grub": {
+      "version": "2.12",
+      "release": "81.fc45",
+      "url": "https://kojipkgs.fedoraproject.org/packages/grub2/2.12/81.fc45/x86_64/grub2-efi-x64-2.12-81.fc45.x86_64.rpm",
+      "hash": "sha256-MNK3sowzjbOcunL4gRLe/NMrz/n18c5FT8FCA2hZnp0="
+    }
+  }
+}

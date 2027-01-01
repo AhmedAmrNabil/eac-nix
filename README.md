@@ -1,8 +1,8 @@
-Run games that require Easy Anti-Cheat Linux v2 from a separate NixOS configuration with the original CachyOS-signed kernel and EFI boot manager.
+Run games that require Easy Anti-Cheat Linux v2 from a separate NixOS configuration with either the original CachyOS-signed kernel and EFI boot manager (default) or the Universal Blue / Open Gaming Collective (OGC) signed kernel, Fedora shim+GRUB boot chain, and signed `xone`/`xpadneo`/`v4l2loopback`/NVIDIA modules (`programs.eac-nix.useOGC = true`).
 
 ## Setup
 
-Requires NixOS 26.11 on x86_64 UEFI, working Secure Boot in User Mode, TPM 2.0, IOMMU and the CachyOS EAC CA enrolled in the firmware `db`.
+Requires NixOS 26.11 on x86_64 UEFI, working Secure Boot in User Mode, TPM 2.0, IOMMU, and either the CachyOS EAC CA enrolled in firmware `db` (default) or Microsoft UEFI CA in `db` + Universal Blue's MOK enrolled via `sudo eac-nix-enroll-mok` (`useOGC = true`).
 
 ```nix
 inputs.eac-nix = {

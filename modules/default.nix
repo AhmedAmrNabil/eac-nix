@@ -1,12 +1,19 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.programs.eac-nix;
-  vendor = import ../packages { inherit pkgs lib; };
+  cachyos = import ../packages { inherit pkgs lib; };
+  ogc = import ../packages/ogc.nix { inherit pkgs lib; };
+  vendor = if cfg.useOGC then ogc else cachyos;
 in
 {
   options.programs.eac-nix = {
-    enable = lib.mkEnableOption "the separate CachyOS EAC boot configuration";
-    nvidia.enable = lib.mkEnableOption "CachyOS-signed NVIDIA open modules and matching userspace";
+    enable = lib.mkEnableOption "the separate EAC boot configuration";
+    useOGC = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Use the Universal Blue / Open Gaming Collective (OGC) signed kernel, Fedora shim+grub boot chain, and signed xone/xpadneo/v4l2loopback/NVIDIA kmods instead of CachyOS.";
+    };
+    nvidia.enable = lib.mkEnableOption "vendor-signed NVIDIA open modules and matching userspace";
   };
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
@@ -55,6 +62,13 @@ in
       system.nixos.tags = [ "eac" ];
     }
     (import ./service.nix { inherit lib pkgs; })
+    (lib.mkIf cfg.useOGC {
+      hardware.firmware = [ ogc.xoneFirmware ];
+      services.udev.packages = [ ogc.xpadneoUdevRules ];
+      boot.blacklistedKernelModules = [ "mt76x2u" ];
+      environment.systemPackages = [ ogc.enrollMok ];
+      system.modulesTree = lib.mkIf (!cfg.nvidia.enable) (lib.mkForce [ ogc.baseModulesTree ]);
+    })
     (lib.mkIf cfg.nvidia.enable {
       services.xserver.videoDrivers = [ "nvidia" ];
       system.modulesTree = lib.mkForce [ vendor.nvidiaModulesTree ];

@@ -1,7 +1,10 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.programs.eac-nix.update;
-  sources = builtins.fromJSON (builtins.readFile ../packages/sources.json);
+  cachyosSources = builtins.fromJSON (builtins.readFile ../packages/sources.json);
+  ogcSources = builtins.fromJSON (builtins.readFile ../packages/ogc-sources.json);
+  sources = if cfg.useOGC then ogcSources else cachyosSources;
+  ogc = import ../packages/ogc.nix { inherit pkgs lib; };
   esp = config.boot.loader.efi.efiSysMountPoint;
   target = "path:${toString cfg.flake}#nixosConfigurations.${cfg.configuration}.config.system.build.toplevel";
   runtimeDir = "eac-nix-update";
@@ -64,6 +67,11 @@ let
 in {
   options.programs.eac-nix.update = {
     enable = lib.mkEnableOption "building and publishing EAC after ordinary NixOS activation";
+    useOGC = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Track the OGC kernel's NVIDIA driver version when useCachyosDrivers is enabled and install eac-nix-enroll-mok.";
+    };
     flake = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
@@ -94,7 +102,7 @@ in {
         message = "Set programs.eac-nix.update.flake to the host flake's self.outPath.";
       }];
 
-      environment.systemPackages = [ bootNext eacClean ];
+      environment.systemPackages = [ bootNext eacClean ] ++ lib.optional cfg.useOGC ogc.enrollMok;
 
       systemd.user.paths.eac-nix-notify = {
         description = "Watch for EAC Gaming update notifications";
